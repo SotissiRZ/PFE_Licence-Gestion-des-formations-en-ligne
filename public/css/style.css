@@ -1,0 +1,134 @@
+.login-container{
+    margin-top: 5%;
+    margin-bottom: 5%;
+}
+.login-form-1{
+    padding: 5%;
+    box-shadow: 0 5px 8px 0 rgba(0, 0, 0, 0.2), 0 9px 26px 0 rgba(0, 0, 0, 0.19);
+}
+.login-form-1 h3{
+    text-align: center;
+    color: #333;
+}
+.login-form-2{
+    padding: 5%;
+    background: #021e3b;
+    box-shadow: 0 5px 8px 0 rgba(0, 0, 0, 0.2), 0 9px 26px 0 rgba(0, 0, 0, 0.19);
+}
+.login-form-2 h3{
+    text-align: center;
+    color: #fff;
+}
+.login-container form{
+    padding: 10%;
+    height: 500px;
+}
+.btnSubmit
+{
+    width: 50%;
+    border-radius: 1rem;
+    padding: 1.5%;
+    border: none;
+    cursor: pointer;
+}
+.login-form-1 .btnSubmit{
+    font-weight: 600;
+    color: #fff;
+    background-color: #021e3b;
+}
+.login-form-2 .btnSubmit{
+    font-weight: 600;
+    color: #021e3b;
+    background-color: #fff;
+}
+.login-form-2 .ForgetPwd{
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+.login-form-1 .ForgetPwd{
+    color: #021e3b;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+​.vertical-menu {
+    width: 260px;
+  }
+  
+  .vertical-menu a {
+    background-color: #eee;
+    color: black;
+    display: block;
+    padding: 12px;
+    text-decoration: none;
+  }
+  
+  .vertical-menu a:hover {
+    background-color: #ccc;
+  }
+  
+  .vertical-menu a.active {
+    background-color: #1c6097;
+    color: white;
+  }
+  textarea{
+    width: 100%;
+    height: 150px;
+    padding: 12px 20px;
+    box-sizing: border-box;
+    border: 2px solid #ccc;
+    border-radius: 4px;
+    background-color: #f8f8f8;
+    font-size: 16px;
+    /*resize: none;*/
+  }
+
+ .form_bg{
+
+    background: linear-gradient(rgba(22, 22, 27, 0.3), rgba(228, 229, 235, 0.2)),
+                  url(../img/fff.jpg) center center no-repeat ;
+    background-size: cover; 
+      
+ }
+
+ .carousel-control-prev-icon,
+.carousel-control-next-icon {
+    color: #021e3b;
+   font-size: larger;
+}
+
+#search-input{
+    border-top-left-radius: 20px;
+    border-bottom-left-radius:20px ;
+}
+#searchBtn{
+    border-top-right-radius: 20px;
+    border-bottom-right-radius: 20px;
+}
+
+/* commentaire*/
+#commentyield{
+        width: 100%;
+        padding: 10px 15px;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+        background-color: #f8f8f8;
+        height: 40px;
+        scrollbar-width:none;
+        resize: none;
+        border: none;
+        border-bottom: black solid;
+}
+.commentbtn{
+    border-radius: 20px;
+}
+.commentbtn:hover{
+    background-color: #1c6097;
+    color: #fff;
+    font-weight: bold;
+}
+
+.masqué{
+    display: none;
+}

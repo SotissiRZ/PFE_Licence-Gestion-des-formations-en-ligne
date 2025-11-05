@@ -1,0 +1,139 @@
+
+    .direct-chat-msg {
+    margin-bottom: 10px;
+    }
+
+    .direct-chat-msg, .direct-chat-text {
+        display: block;
+    }
+    .direct-chat-infos {
+        display: block;
+        font-size: .875rem;
+        margin-bottom: 2px;
+    }
+    .right .direct-chat-img {
+        float: right;
+    }
+    .direct-chat-img {
+        border-radius: 50%;
+        float: left;
+        height: 40px;
+        width: 40px;
+    }
+    img {
+        vertical-align: middle;
+        border-style: none;
+    }
+    img {
+        overflow-clip-margin: content-box;
+        overflow: clip;
+    }
+    .direct-chat-name {
+        font-weight: 600;
+    }
+    .float-left {
+        float: left !important;
+    }
+    .direct-chat-timestamp {
+        color: #697582;
+    }
+    .float-right {
+        float: right !important;
+    }
+    *, ::after, ::before {
+        box-sizing: border-box;
+    }
+    .direct-chat-infos {
+        display: block;
+        font-size: .875rem;
+        margin-bottom: 2px;
+    }
+    .direct-chat-text {
+        border-radius: .3rem;
+        background-color: #d2d6de;
+        border: 1px solid #d2d6de;
+        color: #444;
+        margin: 5px 0 0 50px;
+        padding: 5px 10px;
+        position: relative;
+    }
+    .direct-chat-msg, .direct-chat-text {
+        display: block;
+    }
+    .chat-container {
+      max-width: 700px;
+      margin: auto;
+      margin-top: 5%;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #ffffffb2;
+    }
+    .chat-header {
+      background-color: #e4e9ee;
+      color: #fff;
+      padding: 10px;
+      text-align: center;
+    }
+    .chat-messages {
+      padding: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .message {
+      margin-bottom: 15px;
+    }
+    .message .sender {
+      font-weight: bold;
+    }
+    .message .time {
+      font-size: 0.8em;
+      color: #aaa;
+    }
+    .message .content {
+      margin-top: 5px;
+    }
+    .chat-input {
+      padding: 10px;
+      background-color: #f4f7f6;
+      border-top: 1px solid #ccc;
+    }
+    .champsaisi{
+        width: 80% !important;
+    }
+
+    .direct-chat-primary .right>.direct-chat-text {
+      background-color: #007bff;
+      border-color: #007bff;
+      color: #fff;
+  }
+  .right .direct-chat-text {
+      margin-left: 0;
+      margin-right: 50px;
+  }
+  .right .direct-chat-img {
+    float: right;
+}
+.direct-chat-img {
+    border-radius: 50%;
+    float: left;
+    height: 40px;
+    width: 40px;
+}
+img {
+    vertical-align: middle;
+    border-style: none;
+}
+.right .direct-chat-text {
+  margin-left: 0;
+  margin-right: 50px;
+}
+.card-title{
+  color: black;
+}
+.chat_body{
+  background: linear-gradient(rgba(133, 206, 235, 0.664), rgba(189, 95, 243, 0.2)),
+                  url(../img/chatbg.jpg) center center no-repeat ;
+    background-size: cover;
+ 
+}
