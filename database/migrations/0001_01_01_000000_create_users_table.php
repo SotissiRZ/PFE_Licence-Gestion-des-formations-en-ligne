@@ -26,6 +26,7 @@ return new class extends Migration
             $table->string('password');
             $table->string('Type')->default('user');
             $table->string("Image")->nullable();
+            $table->boolean('is_premium')->default(false);
             $table->rememberToken();
             $table->timestamps();
         });

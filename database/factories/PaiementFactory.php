@@ -21,8 +21,8 @@ class PaiementFactory extends Factory
             'prix' => $this->faker->randomFloat(2, 10, 100),
             'currency' => 'EUR',
             'billed_at' => $this->faker->dateTimeBetween('-1 year', 'now'),
-            'user_id' => User::where('type', 'user')->inRandomOrder()->first()->id,
-            'formation_interactive_id' => FormationInteractive::inRandomOrder()->first()->id,
+            'user_id' => User::where('type', 'user')->inRandomOrder()->value('id') ?? User::factory(),
+            'formation_id' => FormationInteractive::inRandomOrder()->value('id') ?? FormationInteractive::factory(),
             'type' => $this->faker->randomElement(['formation', 'premium']),
         ];
     }

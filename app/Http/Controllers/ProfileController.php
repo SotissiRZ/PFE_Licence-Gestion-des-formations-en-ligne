@@ -78,12 +78,17 @@ class ProfileController extends Controller
 
     public function updateProfile(Request $request,User $user)
     {
+        // Édition du profil d'un tiers : réservé aux administrateurs.
+        if (Auth::user()->Type !== 'admin') {
+            abort(403, "Vous n'êtes pas autorisé à modifier ce profil.");
+        }
+
         $request->validate([
         
             'nom' => ['required', 'string', 'max:255'],
             'prénom' => ['required', 'string', 'max:255'],
             'pays' => [ 'string', 'max:100'],
-            'type' => ['required', 'string', 'max:40'],
+            'type' => ['required', 'string', 'in:user,instructor,admin'],
             'domaine' => ['string', 'max:255'],
             'nbExperience' => [ 'string', 'max:255'],   
         ]);

@@ -80,13 +80,20 @@ class RegisterFormationController extends Controller
 
         
     public function delete_formation(FormationInteractive $formation) {
+            if ($formation->Mail_Instituteur !== Auth::user()->email && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à supprimer cette formation.");
+            }
             $title=$formation->Titre ;
             $formation->delete();
             return back()->with('successDelete','La formation intitulé'.$title .'a été supprimé !');
     }
         
     public function update_formation(Request $request ,FormationInteractive $formation){
-            
+
+            if ($formation->Mail_Instituteur !== Auth::user()->email && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à modifier cette formation.");
+            }
+
         $request->validate([
                 'domaine' => [ 'required','string', 'max:50'],
                 'titre' => [ 'required','string'],
@@ -123,7 +130,11 @@ class RegisterFormationController extends Controller
     }
     
     public function editformation(FormationInteractive $formation){
-            
+
+            if ($formation->Mail_Instituteur !== Auth::user()->email && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à modifier cette formation.");
+            }
+
             return view('Forms/editFormation',compact('formation'));
     
     }

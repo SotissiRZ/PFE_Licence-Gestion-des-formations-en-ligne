@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('Sujet');
             $table->text('Contenu');
             $table->foreign('user_id')->references('id')->on('users');
+            $table->boolean('Lu')->default(false);
             $table->timestamps();
         });
     }

@@ -16,76 +16,69 @@ class PaiementController extends Controller
 {
     public function __construct()
     {
-        Stripe::setApiKey(config('stripe.secret'));
+        Stripe::setApiKey(config('services.stripe.secret', env('STRIPE_SECRET')));
     }
 
     public function processPayment(Request $request, $type, $provider)
     {
-        if ($provider == 'stripe') {
-            return $this->processStripePayment($request, $type);
-        } elseif ($provider == 'paypal') {
-            return $this->processPayPalPayment($request, $type);
+        if (!in_array($type, ['premium', 'formation'], true)) {
+            return back()->with('error', 'Type de paiement invalide.');
         }
 
-        return back()->with('error', 'Fournisseur de paiement non pris en charge.');
+        if (!in_array($provider, ['stripe', 'paypal'], true)) {
+            return back()->with('error', 'Fournisseur de paiement non pris en charge.');
+        }
+
+        $amount = $this->getAmountBasedOnType($request, $type);
+
+        if ($amount === null || $amount <= 0) {
+            return back()->with('error', 'Montant invalide pour ce paiement.');
+        }
+
+        if ($provider === 'stripe') {
+            return $this->processStripePayment($request, $type, $amount);
+        }
+
+        return $this->processPayPalPayment($request, $type, $amount);
     }
 
-    private function processStripePayment(Request $request, $type)
+    private function processStripePayment(Request $request, $type, $amount)
     {
-        Stripe::setApiKey(env('STRIPE_SECRET'));
-
         try {
-        $charge = Charge::create([
-            'prix' => $this->getAmountBasedOnType($request,$type),
-            'currency' => 'eur',
-            'source' => $request->stripeToken,
-            'description' => 'Payment for ' . $type,
-        ]);
+            $charge = Charge::create([
+                // L'API Stripe attend un montant en centimes sous la clé "amount", pas "prix".
+                'amount' => (int) round($amount * 100),
+                'currency' => 'eur',
+                'source' => $request->stripeToken,
+                'description' => 'Payment for ' . $type,
+            ]);
 
-        return redirect()->route('payment.success')->with([
-            'type' => $type,
-            'provider' => 'stripe',
-            'prix' => $charge->prix,
-            'currency' => $charge->currency,
-        ]);
+            if ($charge->status !== 'succeeded') {
+                return redirect()->route('payment.cancel')->with('error', "Le paiement n'a pas abouti.");
+            }
+
+            $paiement = $this->recordPaiement($type, $request->formation_id, $amount, 'stripe', $charge->id);
+            $this->applyPaymentEffects($paiement);
+
+            return redirect()->route('payment.success')->with('success', 'Paiement effectué avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
     }
 
-    public function generateInvoiceNumber()
+    private function processPayPalPayment(Request $request, $type, $amount)
     {
-        return 'FacTS-' . time() . '-' . uniqid();
-    }
-
-    private function getAmountBasedOnType(Request $request ,$type)
-    {
-        // Déterminez le montant à payer en fonction du type (premium ou formation)
-        if ($type == 'premium') {
-            return 25; 
-        } elseif ($type == 'formation') {
-            return $request->prix; 
-        }
-
-        return 0;
-    }
-
-    private function processPayPalPayment(Request $request, $type)
-    {
-        $provider = new \Srmklive\PayPal\Services\PayPal;
-    
-        // Configurez les informations d'identification de l'API PayPal
+        $provider = new PayPal;
         $provider->setApiCredentials(config('paypal'));
         $provider->getAccessToken();
-    
-        // Créer une commande PayPal
+
         $order = $provider->createOrder([
             "intent" => "CAPTURE",
             "purchase_units" => [
                 [
                     "amount" => [
-                        "currency_code" => "EUR", 
-                        "value" => $this->getAmountBasedOnType($request, $type),
+                        "currency_code" => "EUR",
+                        "value" => number_format($amount, 2, '.', ''),
                     ],
                 ],
             ],
@@ -94,13 +87,22 @@ class PaiementController extends Controller
                 "return_url" => route('payment.success'),
             ],
         ]);
-    
-        // Vérifiez si la réponse contient des erreurs
+
         if (isset($order['error'])) {
             return redirect()->route('payment.cancel')->with('error', 'Une erreur est survenue : ' . $order['error']['message']);
         }
-    
-        // Vérifiez si les liens existent dans la réponse
+
+        // On mémorise en session ce qu'il faudra appliquer une fois le paiement confirmé par PayPal.
+        // On ne fait JAMAIS confiance aux paramètres de la requête de retour pour décider du montant/type.
+        session([
+            'pending_payment' => [
+                'type' => $type,
+                'formation_id' => $request->formation_id,
+                'amount' => $amount,
+                'provider' => 'paypal',
+            ],
+        ]);
+
         if (isset($order['links']) && is_array($order['links'])) {
             foreach ($order['links'] as $link) {
                 if ($link['rel'] === 'approve') {
@@ -108,70 +110,136 @@ class PaiementController extends Controller
                 }
             }
         }
-    
+
         return redirect()->route('payment.cancel')->with('error', 'Une erreur est survenue, veuillez réessayer.');
     }
 
-    public function success(Request $request,)
+    public function generateInvoiceNumber()
     {
-        // Traitement du paiement réussi
-        $provider = $request->input('provider');
-        $transaction = new Paiement();
-        // Enregistrer la transaction dans la base de données
-        $transaction->paddle_id = Auth::id();
-        $transaction->provider = $provider; 
-        $transaction->status = 'Complété';
-        $transaction->user_id = Auth::id();
-        $transaction->invoice_number = $this->generateInvoiceNumber();
-        $transaction->prix =$request->prix;
-        $transaction->currency = $request->currency;
-        $transaction->billed_at = now();
+        return 'FacTS-' . time() . '-' . uniqid();
+    }
 
-        if ($request->type == 'premium') {
+    private function getAmountBasedOnType(Request $request, $type)
+    {
+        if ($type === 'premium') {
+            return 25.00;
+        }
 
-            $user = Auth::user();
+        if ($type === 'formation') {
+            // Le prix vient toujours de la base de données, jamais de l'entrée utilisateur.
+            $formation = FormationInteractive::find($request->formation_id);
+            return $formation?->Prix;
+        }
 
-            // Mettre à jour le statut premium de l'utilisateur
+        return null;
+    }
+
+    /**
+     * Enregistre une transaction déjà vérifiée auprès du fournisseur de paiement.
+     */
+    private function recordPaiement(string $type, $formationId, float $amount, string $provider, string $reference): Paiement
+    {
+        return Paiement::create([
+            'user_id' => Auth::id(),
+            'formation_id' => $type === 'formation' ? $formationId : null,
+            'provider' => $provider,
+            'type' => $type,
+            'paddle_id' => $reference, // identifiant unique de la transaction chez le fournisseur
+            'invoice_number' => $this->generateInvoiceNumber(),
+            'status' => 'Complété',
+            'prix' => $amount,
+            'currency' => 'eur',
+            'billed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Applique les effets métier (statut premium, notifications) une fois le paiement confirmé.
+     */
+    private function applyPaymentEffects(Paiement $paiement): void
+    {
+        $user = Auth::user();
+
+        if ($paiement->type === 'premium') {
             $user->is_premium = true;
             $user->save();
-
-            $transaction->formation_id = null;
 
             Souscription::create([
                 'trial_ends_at' => now()->addDays(30),
                 'trial_starts_at' => now(),
-                'user_id' => Auth::id(),
-                'transaction_id' =>$this. $transaction->id,
+                'user_id' => $user->id,
+                'transaction_id' => $paiement->id,
             ]);
 
-            
-        } elseif ($request->type == 'formation') {
-            $transaction->formation_id = $request->formation_id;
-            SystemeNotification::create([
-                'user_id' => Auth::id(),
-                'formation_id'=> $request->formation_id,
-                'message' => 'Vous avez une nouvelle inscription à la formation ' .$request->formation->Titre  . ' Le contact de l\'intéréssé est : ' . Auth::user()->email .'Veuilez le contacter dans les 48h !!!',
-
+            UserNotification::create([
+                'user_id' => $user->id,
+                'message' => 'Votre abonnement premium est actif pour 30 jours à compter du ' . now()->format('d/m/Y'),
             ]);
+
+            return;
         }
 
-        $transaction->save();
+        if ($paiement->type === 'formation') {
+            $formation = FormationInteractive::find($paiement->formation_id);
+            $titre = $formation->Titre ?? 'la formation';
 
-        
+            SystemeNotification::create([
+                'user_id' => $user->id,
+                'formation_id' => $paiement->formation_id,
+                'message' => 'Vous avez une nouvelle inscription à la formation ' . $titre . '. Le contact de l\'intéressé est : ' . $user->email . '. Veuillez le contacter dans les 48h !!!',
+            ]);
 
-        // Envoyer la notification
-        UserNotification::create([
-            'user_id' => Auth::id(),
-            'message' => $request->type == 'premium' ? 'Votre abonnement premium est actif pour 30 jours à compter du :'.now() : 
-                'Votre inscription à la formation' . $request->formation->Titre . 'a été enrégistrée . Vous serez contactez dans les prochaines 48 heures pour la planification .Veillez rester joignable ,MERCI',
-        ]);
+            UserNotification::create([
+                'user_id' => $user->id,
+                'message' => 'Votre inscription à la formation ' . $titre . ' a été enregistrée. Vous serez contacté dans les prochaines 48 heures pour la planification. Veuillez rester joignable, MERCI',
+            ]);
+        }
+    }
 
+    public function success(Request $request)
+    {
+        // Retour PayPal : la commande doit être capturée et son statut vérifié côté serveur
+        // avant d'accorder quoi que ce soit. On ne fait jamais confiance aux query params.
+        if ($request->has('token')) {
+            $pending = session('pending_payment');
 
+            if (!$pending || $pending['provider'] !== 'paypal') {
+                return redirect()->route('userview')->with('error', 'Paiement introuvable ou déjà traité.');
+            }
+
+            $provider = new PayPal;
+            $provider->setApiCredentials(config('paypal'));
+            $provider->getAccessToken();
+
+            $capture = $provider->capturePaymentOrder($request->query('token'));
+
+            if (($capture['status'] ?? null) !== 'COMPLETED') {
+                session()->forget('pending_payment');
+                return redirect()->route('payment.cancel')->with('error', "Le paiement PayPal n'a pas été confirmé.");
+            }
+
+            $paiement = $this->recordPaiement(
+                $pending['type'],
+                $pending['formation_id'] ?? null,
+                (float) $pending['amount'],
+                'paypal',
+                $capture['id'] ?? $request->query('token')
+            );
+
+            $this->applyPaymentEffects($paiement);
+
+            session()->forget('pending_payment');
+
+            return redirect()->route('userview')->with('success', 'Paiement effectué avec succès.');
+        }
+
+        // Retour Stripe : le paiement a déjà été vérifié et enregistré dans processStripePayment().
         return redirect()->route('userview')->with('success', 'Paiement effectué avec succès.');
     }
 
     public function cancel()
     {
+        session()->forget('pending_payment');
         return redirect()->back()->with('error', 'Paiement annulé.');
     }
 

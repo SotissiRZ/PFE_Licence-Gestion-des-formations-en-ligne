@@ -43,7 +43,6 @@ class RegisteredUserController extends Controller
             'pays' => [ 'string', 'max:100'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'type' => ['required', 'string', 'max:40'],
             'domaine' => ['string', 'max:255'],
             'nbExperience' => [ 'integer', 'min:0'],           
         ]);
@@ -61,12 +60,50 @@ class RegisteredUserController extends Controller
             'NB_A_Expérience' => $request->nbExperience,
             'password' => Hash::make($request->password),
             'Image' => $path,
-            'Type' => $request->type,            
+            'Type' => 'user', // Jamais confiance au client pour le rôle : toute inscription publique crée un compte "user".
         ]);
 
         event(new Registered($user));
          
         return back()->with('status','Bienvenue  :' .$request->nom. '. Création de compte réussie !');     
+    }
+
+    /**
+     * Créer un compte admin ou instructeur.
+     * Accessible uniquement via les routes protégées par le middleware 'Administration'
+     * (CheckAdmin), donc le champ 'type' envoyé par le formulaire caché peut être
+     * validé contre une liste fermée sans risque d'escalade de privilège par un tiers.
+     */
+    public function storePerso(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'nom' => ['required', 'string', 'max:255'],
+            'prénom' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'type' => ['required', 'string', 'in:admin,instructor'],
+            'nbExperience' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $path = "";
+        if ($request->image) {
+            $filename = time().'.'.$request->image->extension();
+            $path = $request->file('image')->storeAs('ProfilImages', $filename, 'public');
+        }
+
+        $user = User::create([
+            'nom' => $request->nom,
+            'prénom' => $request->prénom,
+            'email' => $request->email,
+            'NB_A_Expérience' => $request->nbExperience,
+            'password' => Hash::make($request->password),
+            'Image' => $path,
+            'Type' => $request->type,
+        ]);
+
+        event(new Registered($user));
+
+        return back()->with('status', 'Compte '.$request->type.' créé avec succès pour '.$request->nom.' !');
     }
 
     public function list_instructeurs(){

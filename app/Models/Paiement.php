@@ -15,7 +15,7 @@ class Paiement extends Model
 
     protected $fillable = [
         'user_id',
-        'formationInteractive_id',
+        'formation_id',
         'provider',
         'type',
         'paddle_id',

@@ -26,7 +26,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-            $table->foreign('formation_id')->references('id')->on('formations')->onDelete('set null');
+            $table->foreign('formation_id')->references('id')->on('FormationInteractives')->onDelete('set null');
         });
 
         Schema::create('UserNotifications', function (Blueprint $table) {

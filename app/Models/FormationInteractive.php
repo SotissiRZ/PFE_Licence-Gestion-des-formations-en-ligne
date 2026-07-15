@@ -42,7 +42,7 @@ class FormationInteractive extends Model
 
     public function payments()
     {
-        return $this->hasMany(Paiement::class);
+        return $this->hasMany(Paiement::class, 'formation_id', 'id');
     }
 
     public function totalPayments()
@@ -52,7 +52,7 @@ class FormationInteractive extends Model
 
     public function showNA($id)
     {
-        $paymentCount = Paiement::where('formation_interactive_id', $id)->count();
+        $paymentCount = Paiement::where('formation_id', $id)->count();
 
         return $paymentCount;
     }

@@ -18,7 +18,8 @@ return new class extends Migration
             $table->double("Prix");
             $table->integer("Nb_séances");
             $table->string("Image");
-            $table->string("Mail_Instituteur"); 
+            $table->string("Mail_Instituteur");
+            $table->string('programme')->nullable(); 
             $table->text("Description");
             $table->timestamps();
         });

@@ -74,6 +74,7 @@ Route::middleware('Administration')->group(function () {
     Route::get('/Admin', [ResultController::class, 'indexAdmin'])->name('adminview');
     Route::get('/addAdmin', function () { return view('auth\addAdmin');})->name('addadmin');
     Route::get('/addInstructor', function () {return view('auth\addInstructor');})->name('addinstructor');
+    Route::post('/addperso', [RegisteredUserController::class, 'storePerso'])->name('addperso');
     Route::get('listUser', [RegisteredUserController::class, 'list_users'])->name('listUser');
     Route::get('listAdmin', [RegisteredUserController::class, 'list_admins'])->name('listAdmin');
     Route::get('listVideo', [ResisterCourController::class, 'list_videos'],)->name('listVideo');

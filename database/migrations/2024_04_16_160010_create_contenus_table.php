@@ -38,6 +38,10 @@ return new class extends Migration
             $table->longText("Description");
             $table->string("Mail_Instituteur");
             $table->foreign("Mail_Instituteur")->references('Mail_Instituteur')->on('cours');
+            $table->unsignedBigInteger('user_id')->nullable(); 
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->unsignedBigInteger('views')->default(0);
+            $table->unsignedBigInteger('likes')->default(0);
             $table->timestamps();
         });
     }

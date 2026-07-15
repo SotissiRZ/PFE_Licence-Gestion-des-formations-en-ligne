@@ -31,10 +31,20 @@ return new class extends Migration
         Schema::create('Commentaires', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id'); 
-            $table->unsignedBigInteger('cours_id'); 
+            $table->unsignedBigInteger('video_id'); 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->foreign('video_id')->references('id')->on('cours')->onDelete('cascade');
             $table->text('Contenu');
+            $table->timestamps();
+        });
+
+        Schema::create('messages', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->string('Destinataire');
+            $table->text('Message');
+            $table->foreign('user_id')->references('id')->on('users');
+            $table->boolean('Lu')->default(false);
             $table->timestamps();
         });
 
@@ -47,5 +57,6 @@ return new class extends Migration
         Schema::dropIfExists('faqs');
         Schema::dropIfExists('chatMessages');
         Schema::dropIfExists('Commentaires');
+        Schema::dropIfExists('messages');
     }
 };

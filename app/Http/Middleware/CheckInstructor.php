@@ -16,12 +16,16 @@ class CheckInstructor
      */
     public function handle(Request $request, Closure $next)
     {
-        // Vérifie si l'utilisateur est authentifié et s'il est un administrateur
-        if (Auth::check() && Auth::user()->Type === 'instructor'||'admin') {
+        // Vérifie si l'utilisateur est authentifié et s'il est instructeur ou administrateur
+        if (Auth::check() && in_array(Auth::user()->Type, ['instructor', 'admin'], true)) {
             return $next($request);
         }
 
         // Rediriger les utilisateurs non autorisés
+        if (!Auth::check()) {
+            return redirect()->route('connexion')->with('error', 'Veuillez vous connecter.');
+        }
+
         return redirect()->intended(auth()->user()->getRedirectRoute())->with('error', 'Vous n\'êtes pas autorisé à accéder à cette page.');
     }
 }

@@ -53,6 +53,11 @@ class DMessageController extends Controller
     public function lire($id)
     {
         $message = Message::findOrFail($id);
+
+        if ($message->Destinataire !== Auth::user()->email) {
+            abort(403, "Vous n'êtes pas autorisé à accéder à ce message.");
+        }
+
         $message->Lu = true;
         $message->save();
 

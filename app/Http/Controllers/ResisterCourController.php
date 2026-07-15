@@ -39,7 +39,7 @@ class ResisterCourController extends Controller
             'langue' => ['required', 'string',  'max:20',],
             'titre' => ['required', 'string', 'unique:'.Cours::class], 
                         /**@var UoloadedFile|null */      
-            'contenu' => [ 'required','file'],
+            'contenu' => ['required', 'file', 'mimes:pdf,mp4,mov,avi,webm', 'max:512000'],
             'niveau' => ['required', 'string', 'max:60'],
             'prix' => ['min:0'],
             'ins_mail' => ['required' ,'email', 'max:100'], 
@@ -136,13 +136,20 @@ class ResisterCourController extends Controller
         }
         
     public function delete_cours(Cours $cours) {
+            if ($cours->user_id !== Auth::id() && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à supprimer ce cours.");
+            }
             $title=$cours->Titre ;
             $cours->delete();
             return back()->with('successDelete','Le cours intitulé'.$title .'a été supprimé !');
         }
         
     public function update_cours(Request $request ,Cours $cours){
-            
+
+            if ($cours->user_id !== Auth::id() && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à modifier ce cours.");
+            }
+
         $request->validate([
                 'categorie' => ['required', 'string', 'max:50'],
                 'domaine' => ['', 'string', 'max:50'],
@@ -182,7 +189,11 @@ class ResisterCourController extends Controller
         }
     
     public function editCours(Cours $cours){
-            
+
+            if ($cours->user_id !== Auth::id() && Auth::user()->Type !== 'admin') {
+                abort(403, "Vous n'êtes pas autorisé à modifier ce cours.");
+            }
+
             return view('Forms/editCours',compact('cours'));
     
         }
